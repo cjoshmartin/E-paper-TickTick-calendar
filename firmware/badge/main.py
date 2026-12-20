@@ -11,6 +11,8 @@ runs this once, top to bottom, then deep-sleeps until the next wake time:
   ticktick later) -> save tasks.json -> the weather (X1: cal/weather.py,
   weather.json; a failure keeps the last one) -> the multi-day events (G1:
   cal/events.py, events.json; a failure keeps the last good ones, never red)
+  -> the battery reading to Josh's Google Sheet (B2: cal/sheet.py, with any
+  queued ones; a failure keeps them queued, never red) -> Wi-Fi off
   -> draw only if the screen would change
   (D-40: full refresh, else nothing) -> next wake time -> deep sleep
 
@@ -36,14 +38,16 @@ Dev switches in /data/dev.json (all off by default):
                     default they move with today)
   portal_timeout_s  S: a shorter setup portal for tests
   partial_updates, partial_cap: R2's switches (cal/screens/refresh.py)
+  sheet_off         true: don't POST to the battery Sheet (readings still queue)
 
 The task source hook (T1): source(cfg) picks the module named by task_source;
 it needs fetch(now) -> [C-1 task dicts] and connected() -> bool, and raises
 contracts.AuthError (no or bad token: need_auth() shows the Connect-TickTick
 screen) or contracts.FetchError (offline bar, keep the saved list).
 
-Every wake ends with one summary line in /data/log.txt and in /data/wakes.txt
-(tools/readlog.py prints them).
+Every wake ends with one summary line in /data/log.txt and in /data/wakes.txt,
+and its battery reading goes into the day's line of the battery history
+(B2: cal/battlog.py, /data/battery.csv; tools/readlog.py prints them all).
 
 tools/badge.py skips this file once (it writes /data/dev_skip_main, then
 resets) to get a clean interpreter without running a wake. Ctrl-C stops it at
@@ -74,7 +78,8 @@ WAKES_FIELDS = ("v", "t", "wake", "ms", "did", "mv", "pct", "usb", "wifi", "fetc
                 "fails", "heap_min", "int_min", "late_s", "rc", "next",
                 "weather", "wx_ms",  # v2 (X1): the weather step and its time
                 "remote", "rm_ms", "fw",  # v3 (C1): the remote file, its time, the firmware ref
-                "events", "ev_ms")  # v4 (G1): the Google Calendar events step and its time
+                "events", "ev_ms",  # v4 (G1): the Google Calendar events step and its time
+                "shown", "sheet", "sh_ms")  # v5 (B2): the footer's %, the battery Sheet step and its time
 
 # ---------------------------------------------------------------- pure helpers (host-tested)
 
@@ -348,11 +353,12 @@ class Wake:
     """What this wake did, for the summary line."""
 
     def __init__(self, wake, reset_cause, leds, wdt):
-        self.s = {"v": 4, "wake": wake, "rc": reset_cause, "did": "none", "wifi": "-",
+        self.s = {"v": 5, "wake": wake, "rc": reset_cause, "did": "none", "wifi": "-",
                   "fetch": "-", "fails": 0}
         self.leds = leds
         self.wdt = wdt
         self.toggled = None  # D-54: True/False when this wake turned demo mode on/off
+        self.bat = None  # power.battery()'s reading (B2: the history and the Sheet)
         self.heap_min = None
         self.int_min = None
         self.sample()
@@ -379,6 +385,8 @@ class Wake:
 
         s = self.s
         confirm_update()
+        if s.get("did") != "update":  # an update's wake runs again on the new version
+            battery_history(self)
         s["t"] = clock.now()
         s["ms"] = _ms()
         s["heap_min"] = self.heap_min
@@ -416,6 +424,60 @@ class Wake:
                 flash_toggle(self.toggled, ok)
         self.wdt.release()
         power.sleep_until(next_epoch)
+
+
+def sheet_row(w, wifi_up=False):
+    """B2: this wake's reading for the battery Sheet (cal.sheet.reading)."""
+    from cal import clock, sheet
+
+    t = clock.now() if clock.is_set() else None
+    lt = None
+    if t is not None:
+        y, m, d, hh, mm, _ = clock.local_now(t)
+        lt = "%04d-%02d-%02d %02d:%02d" % (y, m, d, hh, mm)
+    return sheet.reading(w.bat, w.s.get("shown"), w.s.get("wake"), w.s.get("fw"), t, lt,
+                         rssi=sheet.rssi() if wifi_up else None, temp=sheet.chip_temp())
+
+
+def sheet_step(w):
+    """B2 (D-57): POST this wake's battery reading, with any queued ones, to
+    Josh's Sheet. Wi-Fi up and the clock set; also in demo mode (battery data
+    isn't personal). Never fails the wake, never touches w.s["fetch"] (the
+    LEDs) or failed_wakes: a failure keeps the rows queued."""
+    try:
+        from cal import sheet
+
+        r = sheet.step(sheet_row(w, wifi_up=True))
+        w.s["sheet"] = r["did"]
+        w.s["sh_ms"] = r["ms"]
+    except Exception as e:
+        from cal import log
+
+        w.s["sheet"] = "error"
+        log.exception("sheet", e)
+    w.step()
+
+
+def battery_history(w):
+    """B2: every wake's reading into /data/battery.csv's day line (cal.battlog),
+    and, if this wake didn't send to the Sheet, into the Sheet's queue. Never
+    raises."""
+    try:
+        from cal import battlog, clock
+
+        battlog.record(w.bat, w.s.get("shown"), clock.local_now()[:3] if clock.is_set() else None)
+        if w.s.get("sheet") is None:
+            from cal import sheet
+
+            if sheet.enqueue(sheet_row(w)):
+                w.s["sheet"] = "queued"
+    except Exception as e:
+        try:
+            from cal import log
+
+            log.warn("battery", "history step failed", err=repr(e)[:80])
+        except Exception:
+            pass
 
 
 def flash_toggle(on, ok):
@@ -745,6 +807,7 @@ def run():
     dev = config.load_dev()
     stay = bool(dev.get("stay_awake"))
     w = Wake(why, rc, leds, Watchdog(not stay))
+    w.bat = bat
     if bat:
         w.s.update(mv=bat["mv"], pct=bat["pct"], usb=bat["usb"])
     w.s["fw"] = installed_ref()
@@ -765,6 +828,8 @@ def run():
     if not isinstance(offset, int):
         offset = 0
     st = load_state()
+    # D-56: the footer's %, decided once (the screen, the history and the Sheet use it)
+    w.s["shown"] = shown_pct(bat["pct"] if bat else None, st.get("bat_pct"), bool(bat and bat["usb"]))
     failed = power.rtc_get("failed_wakes", 0) or 0
 
     # ---- what User A means on this wake (D-54): + SW6 flips demo mode, + RESET is setup
@@ -900,6 +965,8 @@ def run():
     elif ok:
         w.s["fetch"] = "no_clock"
         log.warn("fetch", "skipped: the clock isn't set (NTP failed after a power loss or RESET)")
+    if ok and clock_ok and not dev.get("sheet_off"):
+        sheet_step(w)  # B2: the battery Sheet, last on the network (demo mode too)
     wifi.off()  # before drawing (R2) and before sleep
     w.step()
 
@@ -926,7 +993,7 @@ def run():
         st[ck] = changed_at
     if not changed_at:
         changed_at = doc["fetched_at"] + offset
-    pct = shown_pct(bat["pct"] if bat else None, st.get("bat_pct"), bool(bat and bat["usb"]))
+    pct = w.s["shown"]
     status = {
         "offline_since": None if fetched else doc["fetched_at"] + offset,
         "battery_pct": pct,

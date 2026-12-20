@@ -286,7 +286,7 @@ def test_wakes_line_roundtrip():
     import readlog
     from main import wakes_line
 
-    s = {"v": 4, "t": T0, "wake": "button", "ms": 9123, "did": "full", "mv": 3987, "pct": 76,
+    s = {"v": 5, "t": T0, "wake": "button", "ms": 9123, "did": "full", "mv": 3987, "pct": 76,
          "usb": False, "wifi": "ok", "fetch": "ok", "fails": 0, "heap_min": 6500000,
          "int_min": 270000, "late_s": None, "rc": 4, "next": T0 + 3600}
     (w,) = readlog.parse_wakes(wakes_line(s))

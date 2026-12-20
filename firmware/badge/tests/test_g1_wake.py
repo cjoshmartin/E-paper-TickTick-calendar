@@ -70,7 +70,7 @@ def test_fetched_after_tasks_and_weather_and_drawn(g1):
     # the existing order is kept: tasks, the weather (IP lookup + fallback here), then the events
     assert g1.calls[-1] == "events" and set(g1.calls[:-1]) == {"weather"}
     assert col(g1, "events") == "ok" and int(col(g1, "ev_ms")) >= 0 and col(g1, "fetch") == "ok"
-    assert g1.wakes()[-1].split(",")[0] == "4"
+    assert g1.wakes()[-1].split(",")[0] == "5"  # v5: B2
     doc = json.loads(g1.fs[C.EVENTS_PATH])
     assert C.events_errors(doc) == [] and doc["events"][0]["title"] == "Design conference"
     assert [op[3] for op in bars(g1.drawn[-1])] == ["Design conference"]
