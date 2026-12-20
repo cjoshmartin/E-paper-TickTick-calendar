@@ -20,6 +20,7 @@ A battery-powered wall calendar built from the **2026 Hackaday Supercon Billboar
 * **Trips and other multi-day events:** all-day Google Calendar events of 2 or more days are drawn as red bars across their days, like on a paper wall calendar. A bar that runs past Sunday continues on the next week's row. There are up to 2 bars per week, then `+N`. Timed and single-day events aren't shown. The badge reads your calendar's private iCal link.
 * **Weather (under the month):** the temperature at the last update, the icon, and today's high and low, from [Open-Meteo](https://open-meteo.com/). It works out your city from the badge's internet address; you can type a different one on the setup page. °F by default, °C optional.
 * **Battery:** deep sleep between updates. It wakes at **00:05, 07:00, 12:00 and 18:00** local time, fetches, redraws, and sleeps again. It should last about 4 months on a 1800 mAh cell. The footer shows the charge as a number next to the battery icon (`80%`, in steps of 5 % that only count down until you charge it), or `USB` while it's plugged in.
+* **Battery history:** every wake adds its reading to a day-by-day log on the badge (`/data/battery.csv`, about two years), with each charge marked, so `tools/readlog.py` can show how long each charge lasted. With a Google Sheet set up (below), every wake with Wi-Fi also adds a row there: time, battery voltage and %, USB, wake, firmware, Wi-Fi signal. Readings taken offline are kept and sent at the next wake. Two badges can share one Sheet, each with its own name and chart.
 * **Demo mode:** hold **User A** and tap **Menu −** to hide your own data when showing the badge to people. It shows sample tasks and events, hides the city, and puts a red **DEMO** tag in the footer. Do it again to turn it off.
 * **Remote control from GitHub:** edit [`remote/badge.json`](remote/badge.json) in the GitHub app to change the city, °F/°C, the wake times or the low-battery level; to force a full redraw; or to install a new firmware version, which rolls back by itself if it fails. Changes apply at the next wake. See [`remote/README.md`](remote/README.md). The file is public, so never put a password or token in it.
 * **Update now:** the **Menu −** button wakes it at once. The LEDs show a blue chase while it works, then a green flash (done) or a red flash (Wi-Fi or fetch failed).
@@ -33,6 +34,14 @@ A battery-powered wall calendar built from the **2026 Hackaday Supercon Billboar
 3. **Setting it up again later:** hold **User A**, press and release **RESET**, and keep holding User A until the blue LEDs start.
 4. **TickTick:** run `tools/ticktick_login.py` on a computer, then tap **Allow** in TickTick. The steps are in [`docs/handoffs/T1.md`](docs/handoffs/T1.md). The same steps renew the token every 180 days.
 5. **Google Calendar (optional):** in Google Calendar on the web, open Settings → your calendar → **Integrate calendar**, and copy the **Secret address in iCal format** (it ends in `/basic.ics`). Run `tools/gcal_link.py paste`, paste the link on the page it opens from your phone, then run `tools/gcal_link.py install`. You can also paste it on the setup page's **Google Calendar link** step. Up to 3 calendars are supported. The link works like a password: keep it out of chats and git. If it leaks, press **Reset** next to it in Google Calendar.
+6. **Battery Sheet (optional):** run `tools/sheet_link.py paste` and open the page it prints (on the Mac is easiest). Then:
+   1. Make a new Google Sheet ([sheets.new](https://sheets.new)) → **Extensions → Apps Script**.
+   2. On the page tap **Copy the script**. In Apps Script, select everything in `Code.gs`, paste over it, and save.
+   3. **Deploy → New deployment** → gear → **Web app**. Execute as **Me**, Who has access **Anyone** → **Deploy** → **Authorize access** (if Google warns, **Advanced → Go to …**).
+   4. Copy the **Web app URL** (it ends in `/exec`), paste it on the page, and tap **Save**. The page checks it with the script.
+   5. Plug in each badge in turn, press **Menu −**, and run `tools/sheet_link.py install --name <name>`. `tools/sheet_link.py test` adds a test row from the Mac.
+
+   The URL and the script's secret work like a password: keep them out of chats and git. The script is [`tools/sheet/battery_log.gs`](tools/sheet/battery_log.gs).
 
 How it all works (the buttons, the LEDs, setup, battery life) is in [`firmware/badge/README.md`](firmware/badge/README.md).
 
@@ -50,7 +59,8 @@ The original snap-on back cover from Supercon is still in [`hardware/back_cover/
 |---|---|
 | `firmware/badge/` | The MicroPython calendar firmware: `main.py` runs the wake cycle and `cal/` holds the modules |
 | `firmware/badge/tests/` | Host tests (`pytest firmware/badge/tests`) and their fixtures |
-| `tools/` | `badge.py` (talk to the badge over USB), `deploy.py` (copy the firmware to it), `readlog.py` (wake and battery log), `ticktick_login.py` (TickTick sign-in), `gcal_link.py` (Google Calendar link), `make_manifest.py` (release manifests) |
+| `tools/` | `badge.py` (talk to the badge over USB), `deploy.py` (copy the firmware to it), `readlog.py` (wake and battery log), `ticktick_login.py` (TickTick sign-in), `gcal_link.py` (Google Calendar link), `sheet_link.py` (battery Sheet link), `make_manifest.py` (release manifests) |
+| `tools/sheet/` | `battery_log.gs`, the Apps Script behind the battery Sheet |
 | `remote/` | `badge.json`, the remote settings the badge reads on every wake; `RELEASING.md`, how to ship a firmware update |
 | `hardware/calendar_case/` | The OpenSCAD case, stand and wall dock, with checks, previews and print files |
 | `docs/calendar-plan.md` | The plan, and every design decision (D-1 onwards) |
@@ -67,10 +77,10 @@ The original snap-on back cover from Supercon is still in [`hardware/back_cover/
 python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
 .venv/bin/python -m pytest firmware/badge/tests       # host tests
 .venv/bin/python tools/deploy.py                      # copy firmware/badge/ to the badge (changed files only)
-.venv/bin/python tools/readlog.py                     # one line per wake, plus a battery estimate
+.venv/bin/python tools/readlog.py                     # one line per wake, a battery estimate, each charge's life
 ```
 
-The badge sleeps most of the time, so its USB port only shows up while it's awake. Press **Menu −** to wake it, then use `tools/badge.py wait-port`. To keep it awake while you work, set `/data/dev.json` to `{"stay_awake": true}`; set it back to `false` when you're done. Secrets (`dev_wifi.json`, `ticktick_spike.env`, `gcal.env`) live in git-ignored files in the repo root.
+The badge sleeps most of the time, so its USB port only shows up while it's awake. Press **Menu −** to wake it, then use `tools/badge.py wait-port`. To keep it awake while you work, set `/data/dev.json` to `{"stay_awake": true}`; set it back to `false` when you're done. Secrets (`dev_wifi.json`, `ticktick_spike.env`, `gcal.env`, `sheet.env`) live in git-ignored files in the repo root.
 
 **Releases:** the badge installs whatever tag the `firmware` line in `remote/badge.json` on `main` names, so a USB deploy of any other commit is replaced at its next wake. To ship a change, tag it `badge-N`, deploy that clean tag, then set the `firmware` line. [`remote/RELEASING.md`](remote/RELEASING.md) has the steps.
 

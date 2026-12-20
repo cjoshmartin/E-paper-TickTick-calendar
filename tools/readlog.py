@@ -11,6 +11,14 @@ This copies both off the badge and prints:
 then counts watchdog resets and errors, and estimates the battery life from
 the on-battery wakes (the drop in % per day, plan section 7).
 
+The battery history (B2, D-57: /data/battery.csv, one line per day, kept for
+about two years, and /data/battery_day.json, today so far) is read too and
+split into discharge cycles at the charge marks (USB seen, or a jump up):
+
+    cycle from              to                 days   %/day  full charge
+    1     2027-01-01  99%  2027-04-12  18%    101    0.80  ~112 days
+    2     2027-04-13  99%  2027-04-20  93%      7    0.86  ~105 days  (ongoing)
+
     BADGE_WHO=<id> tools/readlog.py              # the lock is needed; waits for the port
     tools/readlog.py --dir SAVED                  # read copies saved earlier (no badge)
 
@@ -29,17 +37,19 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "firmware", "badge"))  # cal.battlog, cal.power
 
 # main.py WAKES_FIELDS: v1 (I1), v2 adds the weather step (X1), v3 the remote
 # file, its time and the installed firmware ref (C1), v4 the Google Calendar
-# events step and its time (G1)
+# events step and its time (G1), v5 the footer's %, the battery Sheet step and its time (B2)
 FIELDS_V1 = ("v", "t", "wake", "ms", "did", "mv", "pct", "usb", "wifi", "fetch",
              "fails", "heap_min", "int_min", "late_s", "rc", "next")
 FIELDS_V2 = FIELDS_V1 + ("weather", "wx_ms")
 FIELDS_V3 = FIELDS_V2 + ("remote", "rm_ms", "fw")
-FIELDS = FIELDS_V3 + ("events", "ev_ms")
+FIELDS_V4 = FIELDS_V3 + ("events", "ev_ms")
+FIELDS = FIELDS_V4 + ("shown", "sheet", "sh_ms")
 INTS = ("t", "ms", "mv", "pct", "usb", "fails", "heap_min", "int_min", "late_s", "rc", "next", "wx_ms",
-        "rm_ms", "ev_ms")
+        "rm_ms", "ev_ms", "shown", "sh_ms")
 WDT_RESET = 3
 FULL_CELL_PCT = 100
 
@@ -55,7 +65,9 @@ def parse_wakes(text):
             parts += [""] * (len(FIELDS) - len(FIELDS_V2))  # before C1: no remote step
         elif parts[0] == "3" and len(parts) == len(FIELDS_V3):
             parts += [""] * (len(FIELDS) - len(FIELDS_V3))  # before G1: no events step
-        elif parts[0] != "4" or len(parts) != len(FIELDS):
+        elif parts[0] == "4" and len(parts) == len(FIELDS_V4):
+            parts += [""] * (len(FIELDS) - len(FIELDS_V4))  # before B2: no battery Sheet step
+        elif parts[0] != "5" or len(parts) != len(FIELDS):
             continue
         d = dict(zip(FIELDS, parts))
         for k in INTS:
@@ -88,7 +100,7 @@ def summaries_from_log(text):
         p = parse_log_line(line)
         if not p or p[2] != "wake" or not p[3].startswith("summary"):
             continue
-        d = {"v": "4"}
+        d = {"v": "5"}
         for k in FIELDS[1:]:
             v = p[4].get(k)
             if v in (None, "None"):
@@ -230,6 +242,15 @@ def report(wakes, log_text, out=None, tz=None, last=None):
         print("\nevents: %s%s" % (", ".join("%s %d" % kv for kv in sorted(res.items())),
                                   "; median %.1f s, max %.1f s" % (ms[len(ms) // 2] / 1000, ms[-1] / 1000)
                                   if ms else ""), file=out)
+    sh = [w for w in wakes if w.get("sheet")]
+    if sh:  # B2: the battery Sheet step (v5 lines)
+        res = {}
+        for w in sh:
+            res[w["sheet"]] = res.get(w["sheet"], 0) + 1
+        ms = sorted(w["sh_ms"] for w in sh if w.get("sh_ms") is not None and w["sheet"] not in ("none", "queued"))
+        print("\nbattery sheet: %s%s" % (", ".join("%s %d" % kv for kv in sorted(res.items())),
+                                         "; median %.1f s, max %.1f s" % (ms[len(ms) // 2] / 1000, ms[-1] / 1000)
+                                         if ms else ""), file=out)
     est = battery_estimate(wakes)
     print("", file=out)
     if est is None:
@@ -246,6 +267,108 @@ def report(wakes, log_text, out=None, tz=None, last=None):
     return ev
 
 
+# ---------------------------------------------------------------- the battery history (B2)
+
+LOW_PCT = 10  # the charge-me level (config low_battery_pct's default)
+MIN_DAYS = 2  # a cycle shorter than this gets no rate
+
+
+def parse_history(csv_text, day_json=None):
+    """battery.csv (+ battery_day.json's today) -> day dicts, oldest first,
+    one per date (today's file wins over a line with the same date)."""
+    import json
+
+    from cal import battlog
+
+    days = {}
+    for line in (csv_text or "").splitlines():
+        d = battlog.parse_line(line)
+        if d:
+            days[d["date"]] = d
+    if day_json:
+        try:
+            d = json.loads(day_json) if isinstance(day_json, str) else day_json
+            if isinstance(d, dict) and isinstance(d.get("date"), str):
+                days[d["date"]] = battlog.parse_line(battlog.line(d)) or days.get(d["date"])
+        except ValueError:
+            pass
+    return [days[k] for k in sorted(days) if days[k]]
+
+
+def _date(s):
+    return dt.date.fromisoformat(s)
+
+
+def battery_cycles(days, low_pct=LOW_PCT):
+    """Split the days into discharge cycles at the charge marks. Each cycle:
+    start/end date and mV and %, days, % per day, projected full-charge life
+    (100 % to low_pct at that rate), and whether its start or end is known
+    ("start": "charge" | "log", "end": "charge" | "now")."""
+    from cal.power import pct_from_mv
+
+    cycles = []
+    cur = None
+
+    def close(c, how):
+        if c and c.get("start_mv") is not None and c.get("end_mv") is not None:
+            c["end"] = how
+            c["start_pct"], c["end_pct"] = pct_from_mv(c["start_mv"]), pct_from_mv(c["end_mv"])
+            c["days"] = (_date(c["end_date"]) - _date(c["start_date"])).days
+            drop = c["start_pct"] - c["end_pct"]
+            if c["days"] >= MIN_DAYS and drop > 0:
+                c["pct_per_day"] = drop / c["days"]
+                c["full_days"] = (100 - low_pct) / c["pct_per_day"]
+            cycles.append(c)
+
+    for d in days:
+        if d.get("charge"):
+            if cur is not None and d.get("mv_pre") is not None:
+                cur["end_date"], cur["end_mv"] = d["date"], d["mv_pre"]
+            close(cur, "charge")
+            cur = {"start": "charge", "charge": d["charge"], "start_date": None, "start_mv": None,
+                   "end_date": None, "end_mv": None}
+            if d.get("mv_post") is not None:
+                cur.update(start_date=d["date"], start_mv=d["mv_post"], end_date=d["date"], end_mv=d["mv_last"])
+            continue
+        if d.get("mv_max") is None:
+            continue
+        if cur is None:
+            cur = {"start": "log", "charge": "", "start_date": d["date"], "start_mv": d["mv_max"]}
+        elif cur["start_mv"] is None:
+            cur.update(start_date=d["date"], start_mv=d["mv_max"])
+        cur["end_date"], cur["end_mv"] = d["date"], d["mv_last"]
+    close(cur, "now")
+    return cycles
+
+
+def history_report(days, out=None):
+    out = out or sys.stdout
+    print("", file=out)
+    if not days:
+        print("battery history: none yet (battery.csv starts with B2's firmware)", file=out)
+        return []
+    usb = sum(1 for d in days if d.get("usb"))
+    print("battery history: %d days, %s to %s (%d with USB, %d charge marks)"
+          % (len(days), days[0]["date"], days[-1]["date"], usb, sum(1 for d in days if d.get("charge"))), file=out)
+    cycles = battery_cycles(days)
+    if not cycles:
+        print("  no discharge cycle yet (needs on-battery days)", file=out)
+        return cycles
+    print("  %-5s %-17s %-17s %5s %7s  %s" % ("cycle", "from", "to", "days", "%/day", "full charge"), file=out)
+    for i, c in enumerate(cycles, 1):
+        rate = "%.2f" % c["pct_per_day"] if "pct_per_day" in c else "-"
+        full = "~%.0f days" % c["full_days"] if "full_days" in c else "(too short)"
+        note = []
+        if c["start"] == "log":
+            note.append("started before the log")
+        if c["end"] == "now":
+            note.append("ongoing")
+        print("  %-5d %s %4s  %s %4s  %5d %7s  %s%s"
+              % (i, c["start_date"], "%d%%" % c["start_pct"], c["end_date"], "%d%%" % c["end_pct"], c["days"],
+                 rate, full, ("  (" + ", ".join(note) + ")") if note else ""), file=out)
+    return cycles
+
+
 def fetch_from_badge(who, wait_s, save_dir, reset=True):
     import badge
 
@@ -254,7 +377,7 @@ def fetch_from_badge(who, wait_s, save_dir, reset=True):
     files = {}
     with badge.Board() as b:
         b.enter_raw()  # interrupts a running wake (main.py logs "interrupted")
-        for remote in ("/data/wakes.txt", "/data/log.txt"):
+        for remote in ("/data/wakes.txt", "/data/log.txt", "/data/battery.csv", "/data/battery_day.json"):
             try:
                 files[remote] = b.fs_read(remote).decode(errors="replace")
             except Exception as e:
@@ -266,7 +389,7 @@ def fetch_from_badge(who, wait_s, save_dir, reset=True):
     for remote, text in files.items():
         with open(os.path.join(save_dir, os.path.basename(remote)), "w") as f:
             f.write(text)
-    return files["/data/wakes.txt"], files["/data/log.txt"]
+    return files
 
 
 def main(argv=None):
@@ -286,14 +409,16 @@ def main(argv=None):
                     return f.read()
             except OSError:
                 return ""
-        wakes_text, log_text = rd("wakes.txt"), rd("log.txt")
+        files = {n: rd(n) for n in ("wakes.txt", "log.txt", "battery.csv", "battery_day.json")}
     else:
         save = a.save or os.path.expanduser(
             "~/.cache/badge-cal/logs/" + time.strftime("%Y%m%d-%H%M%S"))
-        wakes_text, log_text = fetch_from_badge(a.who, a.wait, save, reset=not a.no_reset)
+        files = {os.path.basename(k): v for k, v in
+                 fetch_from_badge(a.who, a.wait, save, reset=not a.no_reset).items()}
         print("saved to %s" % save, file=sys.stderr)
-    wakes = parse_wakes(wakes_text) or summaries_from_log(log_text)
-    report(wakes, log_text, tz=dt.timezone.utc if a.utc else None, last=a.last)
+    wakes = parse_wakes(files["wakes.txt"]) or summaries_from_log(files["log.txt"])
+    report(wakes, files["log.txt"], tz=dt.timezone.utc if a.utc else None, last=a.last)
+    history_report(parse_history(files["battery.csv"], files["battery_day.json"] or None))
     return 0
 
 
