@@ -27,6 +27,8 @@ Josh's cell is a **505060 LiPo, 1800 mAh, with a protection board** (Novacell 50
 
 The MCP73831 charges it at 500 mA from USB-C (about 4 h from empty). On USB the badge runs from USB and the cell only charges. The power switch (SW3) cuts everything: off, it never wakes.
 
+The footer shows the charge next to the battery icon: `80%`, in steps of 5 %. On battery it only counts down (a reading has to be 10 % higher to move it back up, as after a charge the badge slept through), so voltage noise can't make it jump around. On USB it says `USB` instead, with a full icon: there the sense pin reads USB's voltage, not the cell's, so it can't tell how charged the cell is. Below 10 % the charge-me screen takes over (below).
+
 For how long a charge lasts, see the I1 handoff ([`docs/handoffs/I1.md`](../../docs/handoffs/I1.md)) and plan section 7. `tools/readlog.py` turns the voltage logged on every wake into a real figure.
 
 ## Setting it up
@@ -86,7 +88,7 @@ While it's on:
 * The month shows two **made-up events** (`Conference`, `Family visit`) instead of your Google Calendar ones, which aren't fetched.
 * The list is the **built-in sample tasks** (`cal/source_demo.py`, their dates moved to land around today), not your TickTick list. **TickTick isn't fetched at all.**
 * The weather box shows **`Outside`** instead of the city. The temperature, icon, time and high/low stay.
-* The footer has a small red **`DEMO`** tag next to the battery.
+* The footer has a small red **`DEMO`** tag next to the battery's number.
 * Nothing else changes: the footer's `Changed` time and the battery stay.
 
 It stays on through scheduled wakes, update-button presses, RESET and power loss, until you press User A + Menu − again: the flag is in `/data/demo.json` on flash. It can't be switched from anywhere else (not the setup page, not remote settings). The real list in `/data/tasks.json` isn't touched while it's on, so turning it off goes straight back to it, and if TickTick can't be reached then, the saved real list shows with the offline bar.
@@ -110,7 +112,7 @@ same picture as the panel? nothing : full refresh (~35 s with red)
 work out the next wake time → deep sleep
 ```
 
-The footer reads `Changed 7:00 AM`: when the list last changed, not when it last woke. A wake where nothing changed doesn't touch the panel (D-40). A watchdog resets the board if a wake hangs for 3 minutes.
+The footer reads `Changed 7:00 AM`: when the list last changed, not when it last woke. On its right are the battery's number and icon (`80%`, or `USB`; see Battery). A wake where nothing changed doesn't touch the panel (D-40). A watchdog resets the board if a wake hangs for 3 minutes.
 
 ## Files on the badge
 
@@ -121,7 +123,7 @@ The footer reads `Changed 7:00 AM`: when the list last changed, not when it last
 | `/data/events.json` | The multi-day events last read from Google Calendar (C-9): this month and the next |
 | `/data/tasks.json` | The last list fetched (shown when offline) |
 | `/data/last_frame.bin`, `/data/refresh.json` | The picture on the panel and its hash |
-| `/data/wake.json` | When the list last changed (the real list and, separately, the demo list), the last day drawn, the battery % shown |
+| `/data/wake.json` | When the list last changed (the real list and, separately, the demo list), the last day drawn, the battery % shown (D-56's 5 % step) |
 | `/data/demo.json` | Demo mode on or off (`{"v": 1, "on": true, "at": <epoch>}`); no file means off |
 | `/data/log.txt` | The last ~16 KB of log lines (secrets masked) |
 | `/data/wakes.txt` | One line per wake: why it woke, awake time, what the panel did, battery, Wi-Fi, fetch, weather, remote file, Google Calendar events (v4) |

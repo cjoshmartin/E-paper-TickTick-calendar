@@ -58,7 +58,25 @@ def cases():
         ("extra-footer-changed", "calendar_changed", [DEC12, NOON, dec, st]),
         ("extra-busy-days", "calendar", [DEC12, NOON, busy_tasks(), dict(st, battery_pct=5)]),
     ] + x1_cases(st, dec, aug_status) + r4_cases(st, dec) + d1_cases(st, dec) \
-        + g1_cases(st, dec, aug_status)
+        + g1_cases(st, dec, aug_status) + b1_cases(st, dec)
+
+
+def b1_cases(st, dec):
+    """B1 (D-56): the battery's number next to the icon, on the screen the
+    badge draws (D-40's "Changed" footer, the weather box): on battery, on USB,
+    and demo mode's tightest footer (100% and the DEMO tag)."""
+    box = {"city": "Perth", "now": "86\u00b0", "at": "12:00 PM", "high": "93\u00b0", "low": "79\u00b0",
+           "icon": "sun", "unit": "F", "note": None}
+    from cal import events as E
+
+    main = r4_main_tasks(dec)
+    return [
+        ("b1-battery", "calendar_events", [DEC12, NOON, main, dict(st, battery_pct=78), box, None, False]),
+        ("b1-usb", "calendar_events", [DEC12, NOON, main, dict(st, battery_pct=100, on_usb=True), box, None,
+                                       False]),
+        ("b1-demo-100", "calendar_events", [DEC12, NOON, dec, dict(st, battery_pct=100), dict(box, city="Outside"),
+                                            E.demo_events(DEC12), True]),
+    ]
 
 
 def g1_cases(st, dec, aug_status):
