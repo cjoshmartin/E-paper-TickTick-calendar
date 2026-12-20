@@ -1,0 +1,414 @@
+{
+ "built": "2026-12-20T08:45:03Z",
+ "bundle": {
+  "path": "bundle.bin",
+  "sha256": "aa112d6c0c62b5b6e1a12366ed7ad543f8481a2c9aa47cb972842ec587a614f4",
+  "size": 449405
+ },
+ "commit": "9b6d34ed73231e9e0639dd513699c35eca1617c2",
+ "files": [
+  {
+   "path": "/README.md",
+   "sha256": "a4b9a3f082f198cbbb27b22c71d070b59e4292102ba65ca404ee3335f39e8672",
+   "size": 14685
+  },
+  {
+   "path": "/boot.py",
+   "sha256": "8d90d1ec02768dd009e27fc34d853ee62d555769de7d769300a26751c3c9e60f",
+   "size": 2333
+  },
+  {
+   "path": "/cal/__init__.mpy",
+   "sha256": "4c0218133c98290a1bc549c64e727e5f6076a92b1955e4dfd59fc153dec4616e",
+   "size": 42
+  },
+  {
+   "path": "/cal/certs/digicert_g2.der",
+   "sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f",
+   "size": 914
+  },
+  {
+   "path": "/cal/certs/gts_r1.der",
+   "sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf",
+   "size": 1371
+  },
+  {
+   "path": "/cal/certs/gts_r4.der",
+   "sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d",
+   "size": 525
+  },
+  {
+   "path": "/cal/certs/isrg_x1.der",
+   "sha256": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6",
+   "size": 1391
+  },
+  {
+   "path": "/cal/certs/sectigo_r46.der",
+   "sha256": "7bb647a62aeeac88bf257aa522d01ffea395e0ab45c73f93f65654ec38f25a06",
+   "size": 1422
+  },
+  {
+   "path": "/cal/certs/usertrust_rsa.der",
+   "sha256": "e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2",
+   "size": 1506
+  },
+  {
+   "path": "/cal/clock.mpy",
+   "sha256": "2b5191f55ae37fab7c620af1ca2997cc6a591e916fa5cd6e498a64ad03adc8a0",
+   "size": 2744
+  },
+  {
+   "path": "/cal/config.mpy",
+   "sha256": "5997de760f22dd6226e4223cf9f7f4b5c0f3b2685cd62e2f76726c44ee8ec821",
+   "size": 1693
+  },
+  {
+   "path": "/cal/contracts.mpy",
+   "sha256": "2744f692054071fe93e7b2cc810da45b24d2c7b613a31cfa90beff6acfd06e88",
+   "size": 10754
+  },
+  {
+   "path": "/cal/demo/tasks_dec2026.json",
+   "sha256": "39d8a6cb550b2e7b0845f2c2f0260cb6624fa3ef5f522569caac3d712e81d3e6",
+   "size": 2734
+  },
+  {
+   "path": "/cal/demo/tasks_empty.json",
+   "sha256": "e0fa0a27c1d1669ee7da447a2e19203bbc19392dc9d899044401b955fc697439",
+   "size": 53
+  },
+  {
+   "path": "/cal/demo/tasks_light_month.json",
+   "sha256": "79f54dd45c5c59f78cc33f3450c928e16d9444d8341ec5c201f04e09a7de9fae",
+   "size": 1470
+  },
+  {
+   "path": "/cal/demo/tasks_long_titles.json",
+   "sha256": "42cffffa5c58b6988c4ff63c71255f618125d5cd689592212912620031c2560e",
+   "size": 2336
+  },
+  {
+   "path": "/cal/demo/tasks_month_6_rows.json",
+   "sha256": "b16b61a44f9e05c69850b9f79100b209d8d8c9caed93a97de3415f3e8fdab7c2",
+   "size": 1966
+  },
+  {
+   "path": "/cal/demo/tasks_overflow.json",
+   "sha256": "bc6aa4f1d3f6e9731ae3d68a49e53894196ae5a4569963577400cea65f570a9b",
+   "size": 11599
+  },
+  {
+   "path": "/cal/demo_mode.mpy",
+   "sha256": "767d00aebb100d614afdd5b339f251ebc479a18519558bf4b62f0bfe9c73d5cf",
+   "size": 842
+  },
+  {
+   "path": "/cal/events.mpy",
+   "sha256": "6d38a1cc8bfc93ed4c90803121581f5443c30db94d84913449a4ec9b024078e9",
+   "size": 12335
+  },
+  {
+   "path": "/cal/log.mpy",
+   "sha256": "bb62138246d930abe6d6793f6f4808917dc9090691b72a4d47b8198f3803be74",
+   "size": 1867
+  },
+  {
+   "path": "/cal/portal/__init__.mpy",
+   "sha256": "4a465879a71d8c828570ecde3eb2f8db5be3904752127d2adc98dc192fabf55d",
+   "size": 4806
+  },
+  {
+   "path": "/cal/portal/ap.mpy",
+   "sha256": "a89807e8000360b91cdbd3a32970679bc7278907eacef3f578112b640beb1a5f",
+   "size": 848
+  },
+  {
+   "path": "/cal/portal/dns.mpy",
+   "sha256": "54fdb03b667052071112106f9c889191a383a8397861ebd13bc9d39abbf0e768",
+   "size": 877
+  },
+  {
+   "path": "/cal/portal/gcal.mpy",
+   "sha256": "af75225a812a744dd524ab9314b473dbafb48e1f41049fed20514027787fda57",
+   "size": 2495
+  },
+  {
+   "path": "/cal/portal/http.mpy",
+   "sha256": "a55bbf4633e71604c62c091168f53a035332332016f203427a8e6beef950257c",
+   "size": 4737
+  },
+  {
+   "path": "/cal/portal/netlist.mpy",
+   "sha256": "a7184965aeb8b55fb457ab55b680545863dff2ef52f5bfba3ed6cbd59c8786da",
+   "size": 580
+  },
+  {
+   "path": "/cal/portal/pages.mpy",
+   "sha256": "4be764fdb9362cf059dd04a2ea34d95cb7deac6bdac523bc00df29e196f89197",
+   "size": 6788
+  },
+  {
+   "path": "/cal/portal/qr.mpy",
+   "sha256": "b161a0dd332ed2b8524fb007c2f72ad19186a7879695dcb589169f5662edc6ff",
+   "size": 3289
+  },
+  {
+   "path": "/cal/portal/screen.mpy",
+   "sha256": "ad00726447317bb3b320046ee59504e4bcae7dc542ed22972d80793d935da601",
+   "size": 1804
+  },
+  {
+   "path": "/cal/portal/tt.mpy",
+   "sha256": "0a55f90ab54bb19f307ff4d77b7d2225dfa2e5dfa571595f37a2ef4595a04d30",
+   "size": 2139
+  },
+  {
+   "path": "/cal/portal/www/app.js",
+   "sha256": "a790f2bb89d18690c2eeb1f936d976303f80e7f8d6c9025f4f794639c950458a",
+   "size": 879
+  },
+  {
+   "path": "/cal/portal/www/page.html",
+   "sha256": "eaabd7ac199fa5b4bafd9a1847829de319caf4c63d50715aed9d9959173d4275",
+   "size": 338
+  },
+  {
+   "path": "/cal/portal/www/style.css",
+   "sha256": "eb9bead616da8e5e4c6843d41801a3868a2e5eb62132f5f3ecaaf0976399d95b",
+   "size": 2297
+  },
+  {
+   "path": "/cal/portal/www/zones.txt",
+   "sha256": "ef9395cef9b09538039191723f4eb115a5ac932cb4ae6cfd4fdd4512630703a0",
+   "size": 839
+  },
+  {
+   "path": "/cal/power.mpy",
+   "sha256": "eb2a83e3a38f689b845bff94ba8069e229063a35c0e832aafcc772af1de21a70",
+   "size": 5210
+  },
+  {
+   "path": "/cal/remote.mpy",
+   "sha256": "e593d905d7c617cbac5ec776347de2f0c598df9a1e20bff10ade2c67efd63500",
+   "size": 11888
+  },
+  {
+   "path": "/cal/screens/__init__.mpy",
+   "sha256": "3469f4517d5f2a7b2e39de82a203b2121610aefda0e30d50faf729b5c7bb6f18",
+   "size": 1231
+  },
+  {
+   "path": "/cal/screens/bars.mpy",
+   "sha256": "65f6cd9dbebba315a59617670ec13c39346bc0e6facfdc3dfad34fa074b4cba4",
+   "size": 2137
+  },
+  {
+   "path": "/cal/screens/draw.mpy",
+   "sha256": "e3ccbcebea2b53c37cbcf8dbed3ddc11eee4fbcafb4e8abc01820a7fd2bc4cea",
+   "size": 1476
+  },
+  {
+   "path": "/cal/screens/fonts.mpy",
+   "sha256": "9b9ce60c40234fc591382a0a9c1bfb95d60122118a4a29f9c099a87764d36218",
+   "size": 3649
+  },
+  {
+   "path": "/cal/screens/layout.mpy",
+   "sha256": "ba22a6547e6d1b86a9f4e9319a6427df5b5abeefff4fc570b56e73c9371c1a04",
+   "size": 2820
+  },
+  {
+   "path": "/cal/screens/metrics.mpy",
+   "sha256": "45df90ca8bde9367576246330ef7043a38b04328418955c8cc5c60bbb6e4ac95",
+   "size": 36022
+  },
+  {
+   "path": "/cal/screens/month.mpy",
+   "sha256": "c07f6b2bba776befd2e5702a292ef8883e4badc999de6b2f9b7ceaf6439c2558",
+   "size": 2457
+  },
+  {
+   "path": "/cal/screens/ops.mpy",
+   "sha256": "17073db1a3cacdf161d72d38de994d122f50f0ea77e86360c98de49c947e61b3",
+   "size": 1237
+  },
+  {
+   "path": "/cal/screens/qr.mpy",
+   "sha256": "1ebdf6264f98671cbeed7b35952a965db4329fbe0311a157ef7cd1d464d602e2",
+   "size": 4837
+  },
+  {
+   "path": "/cal/screens/refresh.mpy",
+   "sha256": "18454fb655bfff16ef15451f0c27a563c703b27f014dafdd45c6ee3bc2164486",
+   "size": 4041
+  },
+  {
+   "path": "/cal/screens/status.mpy",
+   "sha256": "1846acb9a03f02261ac86f4d653cfc216addb47c8660833c72c3777739bbcd5b",
+   "size": 3037
+  },
+  {
+   "path": "/cal/screens/todo.mpy",
+   "sha256": "b2d0fcf34f9973584dd5585c64c7193ca0b452c4f2798cb06b408831216edfe6",
+   "size": 3468
+  },
+  {
+   "path": "/cal/screens/wbox.mpy",
+   "sha256": "02d69ac6e50b2dbcdf7d422147b5e853e278051a633675c6c485a24ef78ab7ed",
+   "size": 1740
+  },
+  {
+   "path": "/cal/source_demo.mpy",
+   "sha256": "f52acdc2f8cff4f696c0a3ffaf5810091a9d11f6d9df6edbc7ca1a39ac3c1157",
+   "size": 1510
+  },
+  {
+   "path": "/cal/tasks.mpy",
+   "sha256": "6315d8fad353a967ed01c04c17f1e9e13a5fda3b574351b7f92c9bc70c28a865",
+   "size": 3309
+  },
+  {
+   "path": "/cal/ticktick.mpy",
+   "sha256": "fa363fca3be0fbc3d4432ecf0d51125ebf5e6d441bd219a1b880ff748cffe2d3",
+   "size": 5727
+  },
+  {
+   "path": "/cal/tz.mpy",
+   "sha256": "742b3c4acf1cb3bdec3ccf796f0f554f9d3f439356ab7f4500a47c3c89f4a474",
+   "size": 3389
+  },
+  {
+   "path": "/cal/tzdata.json",
+   "sha256": "dd2ef6b4ee46cbb9386c6ca4acfcc7cca84a96bee8cac31a39fd560a898aec12",
+   "size": 16882
+  },
+  {
+   "path": "/cal/version.json",
+   "sha256": "c18c19b74a6720b4db17eef8ba4330a654cb2e94adaaf37271089c724b3a7305",
+   "size": 116
+  },
+  {
+   "path": "/cal/weather.mpy",
+   "sha256": "e09c993f595943cef0ba71c1930ae4cb34989cf36dd5394765d7c92b5bdcd2c3",
+   "size": 8388
+  },
+  {
+   "path": "/cal/wifi.mpy",
+   "sha256": "4805d3533c24853d218996dbf2fd112b30947067ea65500d9f06e3e8c12064e7",
+   "size": 2655
+  },
+  {
+   "path": "/data/fonts/OFL.txt",
+   "sha256": "59623ec3ef9ac9b074bb46944e334234c36eded530b460ec72cec144e84490b0",
+   "size": 4599
+  },
+  {
+   "path": "/data/fonts/README.txt",
+   "sha256": "4e0805981ae44100551c74ff71b5b193f5635b724ab975d014a0ebd7be5b8cf6",
+   "size": 6009
+  },
+  {
+   "path": "/data/fonts/montserrat-14-soft.bin",
+   "sha256": "6082b07dbe2d5a86261e4d96c28280c6ebba9d11e0162cd1f70e805615463b20",
+   "size": 7568
+  },
+  {
+   "path": "/data/fonts/montserrat-16-strong.bin",
+   "sha256": "b4a9368e4dda06a630e13ca1c43545676a66f16d633de1bec243e04ddb5035f0",
+   "size": 8224
+  },
+  {
+   "path": "/data/fonts/montserrat-18-bold.bin",
+   "sha256": "936e71cc9bc1dd09e986b48584e55037219a805204dc53ff74b50f583749c73e",
+   "size": 10360
+  },
+  {
+   "path": "/data/fonts/montserrat-18-medium.bin",
+   "sha256": "b34c0fec1c23670d9e7097c14ed4088e1e5abb96895c2b5a144b1f413568ffce",
+   "size": 9920
+  },
+  {
+   "path": "/data/fonts/montserrat-18-semibold.bin",
+   "sha256": "e18f553fe96ed2d50da744aee7220df565b78584b566245bfc51b1826f4bfe5e",
+   "size": 10080
+  },
+  {
+   "path": "/data/fonts/montserrat-20-medium.bin",
+   "sha256": "fe2dc10e3dbf793639fa32003f66fcd55563faf17509bc73e9b580a0f1c8d46c",
+   "size": 10952
+  },
+  {
+   "path": "/data/panel_config.json",
+   "sha256": "eb42348877891effa6e6c334cdd40df77e7eeea2d4390c1c3c7609c543b077f9",
+   "size": 20
+  },
+  {
+   "path": "/data/rendered_luts.py",
+   "sha256": "54a693b64f73e16e22802a9a7b8cae67e8748e36aeda848e6b3afe868230dddb",
+   "size": 10282
+  },
+  {
+   "path": "/lib/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  {
+   "path": "/lib/binfont.py",
+   "sha256": "51c38ce360fa4de8c39012d6492613b344d525afd4a6fc175d89506f82daf6f4",
+   "size": 19747
+  },
+  {
+   "path": "/lib/board.py",
+   "sha256": "ef7cb5ad77ff4b0fec6d58a42dc09a13e01c3368a5d11169805e5b92c2fd0322",
+   "size": 819
+  },
+  {
+   "path": "/lib/button.py",
+   "sha256": "6b99a2fd96005d63f5970fcd9a7c68a8a343a1d6b9db336cfc622103a486b195",
+   "size": 2366
+  },
+  {
+   "path": "/lib/epd.py",
+   "sha256": "26d7d18a3db56bb5304dd697c884915e9d0877f92624b94c97517ac32075634c",
+   "size": 25101
+  },
+  {
+   "path": "/lib/epd_grayscale.py",
+   "sha256": "0b2148563776f1d3f4a477725b89500acfffe4494913c24ebd170f73fc5f95c9",
+   "size": 12307
+  },
+  {
+   "path": "/lib/epd_partial.py",
+   "sha256": "36462cac81884f7e7811005d3775bd16d0eceb699fb8dc67f7fad636eafcd130",
+   "size": 19799
+  },
+  {
+   "path": "/lib/json_configs.py",
+   "sha256": "54f40bcf4a25a61511566918b162bc9f78bffa11d24c2bc6817e5c4b66f4b939",
+   "size": 681
+  },
+  {
+   "path": "/lib/large_png.py",
+   "sha256": "0b4c4fc730b6309501b50704faf716ce78de8481ace74e971ecdbb9e3c058e5b",
+   "size": 7163
+  },
+  {
+   "path": "/lib/led_bar.py",
+   "sha256": "632226057b7345ac09c01b53a5c951797965179dcceec6fbbc1bdf88b70d7074",
+   "size": 9455
+  },
+  {
+   "path": "/lib/smooth_text.py",
+   "sha256": "d27635aa6d96fc412204923afeeeecdc9c3e673d14e5ee1fd6e81a00551d0d72",
+   "size": 2523
+  },
+  {
+   "path": "/main.py",
+   "sha256": "f74985338bc1dd1661be5e85d36d4fd4360c92baea4d5a0ab2a418d920b3d737",
+   "size": 36906
+  }
+ ],
+ "mpy": "mpy v6.3",
+ "ref": "badge-4",
+ "v": 1
+}
