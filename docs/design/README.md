@@ -22,7 +22,7 @@ R1 builds these screens in LVGL. They should **match in layout, sizes and colour
 | Long titles (R4, D-48) | A title that doesn't fit takes a **second line** (21 px more) when the list has spare height: it breaks at a word (mid-word if one word is too wide), hangs under the title's text, runs to the right edge, and ends in `…` if it still doesn't fit. Never three lines. Only the height the one-line list leaves free is used, top first, so the same tasks show and `+ N more` doesn't change; titles below stay cut on one line. Checklist items and subtasks wrap the same way in their column. The main screen above shows one (`Renew car registration and book the emissions test`). |
 | Red in the list | The whole overdue group (header, boxes, titles, dates). The `!` on priority 5. |
 | Overflow | When the next row wouldn't leave room, `+ N more in TickTick` (SemiBold 18). |
-| Footer | A 1 px rule, then `Changed 7:00 AM` (when the list last changed, D-35/D-40; Medium 18) in its own fixed box, and a battery icon (34 × 16) on the right. The `Updated 12:00 PM · Next 6:00 PM` form (D-37), kept in the code for if partial updates are ever turned on, only fits at Medium 16. |
+| Footer | A 1 px rule, then `Changed 7:00 AM` (when the list last changed, D-35/D-40; Medium 18) in its own fixed box, and a battery icon (34 × 16) on the right with the charge as a number to its left (`80%`, Medium 18, black, 6 px gap; `USB` on USB power; B1, D-56). The `Updated 12:00 PM · Next 6:00 PM` form (D-37), kept in the code for if partial updates are ever turned on, now drops `Updated` with a 12-hour clock to fit beside the number. |
 | Updating | A full refresh (~34 s) when the screen changed, nothing when it didn't (D-40). Partial updates were tried in R2 and turned off: the red stayed clean, but Josh found the ghosting bothersome. |
 | Divider | 2 px vertical line at x = 384 |
 | Month title | `DECEMBER` ExtraBold 40 + `2026` Medium 40 |
@@ -48,7 +48,7 @@ When Wi-Fi or TickTick fails, the saved list stays on screen and a red bar under
 
 ![Calendar, demo mode](screen-08-calendar-demo.png)
 
-A privacy mode for showing the badge to friends, switched on and off with **User A + Menu −**. The list is the built-in sample tasks (`cal/source_demo.py`, their dates moved around today), never TickTick. The weather box keeps the temperature, icon, time and high/low but shows **`Outside`** instead of the city (a city that wasn't found reads `Can't find the city`). The footer gets a **`DEMO`** tag: white Bold 18 on a **red** box (25 px high, 6 px padding), 10 px left of the battery; the `Changed` text keeps the rest of the width. It's the one red that isn't D-7's (Josh asked for it, so it's easy to spot). Nothing else changes: the `Changed` time and the battery stay. There's no offline bar in demo mode (the sample tasks never go stale). Golden images: `tests/golden/d1-demo.png`, `d1-demo-not-found.png`.
+A privacy mode for showing the badge to friends, switched on and off with **User A + Menu −**. The list is the built-in sample tasks (`cal/source_demo.py`, their dates moved around today), never TickTick. The weather box keeps the temperature, icon, time and high/low but shows **`Outside`** instead of the city (a city that wasn't found reads `Can't find the city`). The footer gets a **`DEMO`** tag: white Bold 18 on a **red** box (25 px high, 6 px padding), 10 px left of the battery's number (B1); the `Changed` text keeps the rest of the width. It's the one red that isn't D-7's (Josh asked for it, so it's easy to spot). Nothing else changes: the `Changed` time and the battery stay. There's no offline bar in demo mode (the sample tasks never go stale). Golden images: `tests/golden/d1-demo.png`, `d1-demo-not-found.png`.
 
 ## Events from Google Calendar (G1, D-55)
 
@@ -68,6 +68,21 @@ A privacy mode for showing the badge to friends, switched on and off with **User
 | `+N` | Pieces that found no lane: `+N` (16 px faux bold, black) 6 px right of the day number of the first day one is hidden, in that row. White on today's square. |
 | Today | Today's square stays red. A bar over it keeps its red and white label, set off by white gaps inside the square: 2 px above and below, and 4 px before or after where it starts or ends there. |
 | Demo mode | Two made-up events around today instead (`Conference`, 3 days from the day after tomorrow; `Family visit`, the weekend after next); the real ones aren't fetched or drawn. Golden `g1-demo.png`. |
+
+## Battery number in the footer (B1, D-56)
+
+![Calendar with the battery number](screen-10-battery.png)
+
+![Footer detail, 3x: on battery, on USB, and demo mode at 100%](screen-10-detail.png)
+
+*Drawn by the badge's own code in the simulator (`tests/golden/b1-*.png`): what the panel shows. Sample tasks only.*
+
+| Region | Spec |
+|---|---|
+| Number | The battery % left of the icon: `80%`, Medium 18 (the footer text's face), **black** (red keeps D-7's meaning), right edge 6 px left of the icon, on the footer text's line. **5 % steps**; on battery it only goes down (up again only for a reading 10 % higher, or on USB). |
+| On USB | `USB` instead of a number, with a full icon: the sense pin reads USB's voltage there, not the cell's. |
+| No reading | Neither number nor icon (as before). |
+| Room | Right to left: icon, number, `DEMO` tag (10 px gap), then the footer text, 8 px clear. `Changed …` always fits whole at 18 px; next to `DEMO` and `100%` it drops to 16 px. When even 16 px is too wide the text loses its first word (`12:00 PM · Next 6:00 PM`, an older demo `Wed 10:48 PM`) before anything is cut. |
 
 ## Wi-Fi setup
 

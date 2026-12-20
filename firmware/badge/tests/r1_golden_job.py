@@ -53,7 +53,7 @@ for style in styles:
               "3:30 PM", "12:00 AM", "Update the README", "+ 6 more in TickTick", "Cafe with Zoe and Jose",
               "AVAWATo.r,Ty'Yo", "WAVE yoyo Tj fj LT", "Set up Wi-Fi", "DECEMBER ", "Charge me",
               "TODAY \u2022 SAT DEC 12", "Updated 12:00 PM \u2022 Next 6:00 PM", "\u00b0F",
-              "OFFLINE \u2022 list from Fri 7:00 PM", "Changed 7:00 AM", "DEMO", "Password", "-12\u00b0 \u2014 H 91\u00b0 L 79\u00b0",
+              "OFFLINE \u2022 list from Fri 7:00 PM", "Changed 7:00 AM", "DEMO", "100% 80% 65% 5% USB", "Password", "-12\u00b0 \u2014 H 91\u00b0 L 79\u00b0",
               "\u21bb 7:00 AM \u00b7 Wait\u2026 \u2013 ok"):
         if len(style) == 2 and any(ord(c) > 255 and c != "\u2022" for c in s):
             continue  # not in the built-in fonts

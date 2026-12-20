@@ -5,7 +5,8 @@ Fixed regions, so R2 can partial-update a small box (D-37):
     TITLE_BOX   x 0..383,  y 0..65     TO DO and the count
     LIST_BOX    x 0..383,  y 66..614   the offline bar and the rows (a long title
                                        may take a second line, R4/D-48)
-    FOOTER_BOX  x 24..359, y 622..651  Updated 12:00 PM · Next 6:00 PM, battery
+    FOOTER_BOX  x 24..359, y 622..651  Changed 7:00 AM (or Updated 12:00 PM ·
+                Next 6:00 PM), 80% and the battery icon (B1, D-56)
                 (the rule above it, y 620, never changes)
 
 Times: `status` holds UTC epochs; the local time comes from `today` and
@@ -26,12 +27,18 @@ LIST_BOX = (0, 66, 384, 549)
 FOOTER_BOX = (24, 622, 336, 30)
 FOOT_Y = 630  # H - PAD - 18
 BATTERY_X = L.X1 - 40
-FOOT_ROOM = BATTERY_X - L.X0 - 8  # the footer text's width, left of the battery
+FOOT_GAP = 8  # between the footer text and whatever is right of it
+# B1 (D-56): the battery % as a number left of the icon: black (red keeps its
+# D-7 meaning), the footer text's face, 5 % steps; "USB" on USB power
+PCT_STYLE = (18, 0, "m")  # = fonts.FOOT
+PCT_GAP = 6  # between the number and the icon
+PCT_STEP = 5
+USB_TEXT = "USB"
 # D1 (D-54): demo mode's footer tag, white DEMO on a red box left of the battery
 # (red at Josh's request, 2026-12-14: the one red that isn't D-7's)
 DEMO_STYLE = (18, 0, "b")
 DEMO_PAD = 6
-DEMO_GAP = 10  # between the tag and the battery
+DEMO_GAP = 10  # between the tag and the battery's number (or the icon, with none)
 DEMO_Y, DEMO_H = 625, 25  # inside FOOTER_BOX (y 622..651)
 
 
@@ -66,6 +73,24 @@ def battery_level(pct):
     return min(4, max(0, (pct + 12) // 25))
 
 
+def battery_shown(pct):
+    """B1 (D-56): the % the footer shows, to the nearest PCT_STEP. main.py's
+    shown_pct() already holds it steady between wakes; this keeps any other
+    caller (and a value saved before D-56) to the same steps. The icon's
+    levels (battery_level) change at the same points for both."""
+    if pct is None:
+        return None
+    return min(100, max(0, (pct + PCT_STEP // 2) // PCT_STEP * PCT_STEP))
+
+
+def battery_label(pct, usb=False):
+    """B1 (D-56): '80%'; 'USB' on USB power (the sense pin reads VBUS there,
+    not the cell, so a number would be made up); None with no reading."""
+    if pct is None:
+        return None
+    return USB_TEXT if usb else "%d%%" % battery_shown(pct)
+
+
 def battery_ops(x, y, level):
     """The 35 x 17 footer battery icon (mockup: battery())."""
     if level is None:
@@ -76,10 +101,20 @@ def battery_ops(x, y, level):
     return out
 
 
-def footer_style(text, room=FOOT_ROOM):
-    """FOOT (18 px, R3), or the built-in 16 px when the text doesn't fit left of
-    the battery (the D-37 "Updated ... Next ..." form; D-40's "Changed" fits)."""
+def footer_style(text, room):
+    """FOOT (18 px, R3), or the built-in 16 px when the text doesn't fit in
+    `room` (the D-37 "Updated ... Next ..." form; D-40's "Changed" fits)."""
     return F.FOOT if F.text_width(text, F.FOOT) <= room else F.FOOT_LONG
+
+
+def footer_fit(texts, room):
+    """(text, style): the first of `texts` (longest form first) that fits
+    `room` at FOOT (18 px), else at FOOT_LONG (16 px); else the last one cut."""
+    for s in texts:
+        style = footer_style(s, room)
+        if F.text_width(s, style) <= room:
+            return s, style
+    return F.cut(texts[-1], F.FOOT_LONG, room), F.FOOT_LONG
 
 
 def demo_tag_ops(right):
@@ -92,12 +127,43 @@ def demo_tag_ops(right):
             O.text(x + DEMO_PAD, FOOT_Y - 2, demo_mode.TAG, DEMO_STYLE, O.WHITE, "demo")], x
 
 
-def footer_text(today, now_min, status, footer="updated", clock_24h=False):
+def footer_texts(today, now_min, status, footer="updated", clock_24h=False):
+    """The footer's text, longest form first. B1 (D-56): each also has a short
+    form without its first word, for when the battery's number (and the DEMO
+    tag) leave it too little room even at 16 px: D-37's 12-hour form (drawn
+    only with partial updates on, D-40), and in demo mode `Changed Wed 10:48
+    PM` (the demo list changes every day, so only with demo_tasks_day set)."""
     if footer == "changed" and status.get("changed_at") is not None:
         off = local_offset(today, now_min, status["updated_at"])
-        return "Changed " + when(status["changed_at"], today, off, clock_24h)
+        short = when(status["changed_at"], today, off, clock_24h)
+        return ["Changed " + short, short]
     nxt = C.parse_hhmm(status["next_wake"])
-    return "Updated %s %s Next %s" % (L.hhmm_12(now_min, clock_24h), F.DOT, L.hhmm_12(nxt, clock_24h))
+    short = "%s %s Next %s" % (L.hhmm_12(now_min, clock_24h), F.DOT, L.hhmm_12(nxt, clock_24h))
+    return ["Updated " + short, short]
+
+
+def footer_text(today, now_min, status, footer="updated", clock_24h=False):
+    return footer_texts(today, now_min, status, footer, clock_24h)[0]
+
+
+def footer_ops(today, now_min, status, footer="updated", clock_24h=False, demo=False):
+    """The footer below the rule, right to left: the battery icon, its number
+    (B1, D-56), the DEMO tag (D1); the text gets the rest of the width."""
+    out = []
+    right = BATTERY_X
+    pct = status.get("battery_pct")
+    label = battery_label(pct, bool(status.get("on_usb")))
+    if label:
+        right -= PCT_GAP
+        out.append(O.text(right, FOOT_Y - 2, label, PCT_STYLE, align="r"))
+        right -= F.text_width(label, PCT_STYLE)
+    if demo:
+        tag, right = demo_tag_ops(right - DEMO_GAP)
+        out += tag
+    foot, style = footer_fit(footer_texts(today, now_min, status, footer, clock_24h),
+                             right - FOOT_GAP - L.X0)
+    out.append(O.text(L.X0, FOOT_Y - 2, foot, style))
+    return out + battery_ops(BATTERY_X, FOOT_Y, battery_level(battery_shown(pct)))
 
 
 def offline_text(today, now_min, status, clock_24h=False):
@@ -107,7 +173,9 @@ def offline_text(today, now_min, status, clock_24h=False):
 
 def list_ops(today, now_min, tasks, status, footer="updated", clock_24h=False, demo=False):
     """`demo` (D1, D-54): demo mode's DEMO tag in the footer. False draws
-    exactly what it drew before D1 (same ops, same hash)."""
+    exactly what it drew before D1 (same ops, same hash).
+    `status` may also hold `on_usb` (B1, D-56; optional, missing = False):
+    the footer then says USB instead of the battery's %."""
     out = [O.text(L.X0, 20, "TO DO", F.TITLE),
            O.text(L.X1, 34, "%d open" % len(tasks), F.COUNT, align="r")]  # on TO DO's baseline
     top = L.TOP
@@ -149,16 +217,4 @@ def list_ops(today, now_min, tasks, status, footer="updated", clock_24h=False, d
             out.append(O.text(L.X0, y + 12, "Nothing due this month.", F.TASK))
     # footer: the rule, then the text and battery in their own fixed box
     out.append(O.box(L.X0, FOOT_Y - 10, L.X1 - L.X0 + 1, 1))
-    foot = footer_text(today, now_min, status, footer, clock_24h)
-    room = FOOT_ROOM
-    if demo:
-        tag, tag_x = demo_tag_ops(BATTERY_X - DEMO_GAP)
-        out += tag
-        room = tag_x - L.X0 - 8
-        style = footer_style(foot, room)
-        foot = F.cut(foot, style, room)
-    else:
-        style = footer_style(foot)
-    out.append(O.text(L.X0, FOOT_Y - 2, foot, style))
-    out += battery_ops(BATTERY_X, FOOT_Y, battery_level(status.get("battery_pct")))
-    return out
+    return out + footer_ops(today, now_min, status, footer, clock_24h, demo)

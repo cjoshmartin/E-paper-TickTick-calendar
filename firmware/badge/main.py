@@ -64,7 +64,8 @@ PORTAL_SLACK_S = 300  # the portal may run past its timeout (a join, the refresh
 UNSET_RETRY_S = 3 * 3600  # clock never set (RESET or power loss and no NTP): try again then
 LOW_BATT_RETRY_S = 3600  # charge-me shown: look for USB this often
 LOW_BATT_HYST = 3  # leave the charge-me screen at threshold + this, or on USB
-BAT_HYST = 3  # the footer's battery % only moves when it changed by this much
+BAT_STEP = 5  # D-56: the footer's battery % in 5 % steps
+BAT_UP = 10  # D-56: on battery the % only goes up for a reading this far above it
 WDT_RESET = 3  # machine.WDT_RESET
 STATE_PATH = "/data/wake.json"  # list hash, changed_at, last day drawn, battery % shown
 WAKES_PATH = "/data/wakes.txt"  # one CSV line per wake (tools/readlog.py)
@@ -133,14 +134,20 @@ def list_hash(tasks):
     return binascii.hexlify(hashlib.sha256(repr(rows).encode()).digest()[:8]).decode()
 
 
-def shown_pct(pct, prev):
-    """Battery % for the footer icon with a little hysteresis, so ADC noise at a
-    level boundary can't flip the icon (and cost a 34 s refresh) every wake."""
+def shown_pct(pct, prev, usb=False):
+    """The footer's battery % (D-56): in BAT_STEP steps, and on battery it only
+    goes down, so ADC noise (on the flat middle of the curve 10 mV is ~3 %)
+    can't flip the number, and cost a full refresh, wake after wake. It goes
+    up on USB, or when a reading is BAT_UP or more above the number shown
+    (charged while the badge slept)."""
     if pct is None:
         return None
-    if prev is not None and abs(pct - prev) < BAT_HYST:
-        return prev
-    return pct
+    step = lambda p: min(100, (p + BAT_STEP // 2) // BAT_STEP * BAT_STEP)  # noqa: E731
+    s = step(pct)
+    if usb or prev is None:
+        return s
+    prev = step(prev)  # also a value saved before D-56 (any whole %)
+    return s if s < prev or pct >= prev + BAT_UP else prev
 
 
 def battery_low(bat, threshold, shown):
@@ -919,10 +926,11 @@ def run():
         st[ck] = changed_at
     if not changed_at:
         changed_at = doc["fetched_at"] + offset
-    pct = shown_pct(bat["pct"] if bat else None, st.get("bat_pct"))
+    pct = shown_pct(bat["pct"] if bat else None, st.get("bat_pct"), bool(bat and bat["usb"]))
     status = {
         "offline_since": None if fetched else doc["fetched_at"] + offset,
         "battery_pct": pct,
+        "on_usb": bool(bat and bat["usb"]),  # D-56: the footer says USB (C-4 extra)
         "updated_at": now,
         "next_wake": next_hhmm,
         "changed_at": changed_at,

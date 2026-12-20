@@ -202,10 +202,16 @@ def test_footer_sizes(fixture):
     ops = screens.calendar_ops(DEC12, 720, [], st, footer="changed")
     foot = [op for op in ops if op[0] == "text" and op[3].startswith("Changed")]
     assert foot and foot[0][4] == F.FOOT  # D-40's footer at 18 px
-    ops = screens.calendar_ops(DEC12, 720, [], st, footer="updated")
+    ops = screens.calendar_ops(DEC12, 720, [], dict(st, battery_pct=None), footer="updated")
     foot = [op for op in ops if op[0] == "text" and op[3].startswith("Updated")]
     assert foot[0][4] == F.FOOT_LONG  # the long D-37 form only fits at 16
-    assert F.text_width(foot[0][3], F.FOOT_LONG) <= todo.FOOT_ROOM
+    assert F.text_width(foot[0][3], F.FOOT_LONG) <= todo.BATTERY_X - todo.FOOT_GAP - L.X0
+    # B1 (D-56): next to the battery's number it drops "Updated" (and fits at 18)
+    ops = screens.calendar_ops(DEC12, 720, [], st, footer="updated")
+    (foot,) = [op for op in ops if op[0] == "text" and op[1:3] == (L.X0, todo.FOOT_Y - 2)]
+    (pct,) = [op for op in ops if op[0] == "text" and op[3] == "80%"]
+    assert foot[3:5] == ("12:00 PM %s Next 6:00 PM" % F.DOT, F.FOOT)
+    assert L.X0 + F.text_width(foot[3], foot[4]) + todo.FOOT_GAP <= pct[1]
 
 
 def test_setup_labels_fit_before_their_values():
