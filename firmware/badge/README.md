@@ -31,6 +31,13 @@ The footer shows the charge next to the battery icon: `80%`, in steps of 5 %. On
 
 For how long a charge lasts, see the I1 handoff ([`docs/handoffs/I1.md`](../../docs/handoffs/I1.md)) and plan section 7. `tools/readlog.py` turns the voltage logged on every wake into a real figure.
 
+### Battery history and the battery Sheet (B2, D-57)
+
+* **On the badge:** every wake adds its reading to that day's line in `/data/battery.csv` (date, wakes, lowest, highest and last mV on battery, the raw and shown %, whether USB was seen, and a **charge mark**: `usb`, or `up` for a reading 10 % above the one before, a charge the badge slept through). Today's line lives in `/data/battery_day.json` until the first wake of the next day appends it. One small atomic write a wake, one append a day; the file is capped at 32 KB, about two years, oldest days first out. `tools/readlog.py` splits the days into **charge cycles** and prints each one's start and end (date, %), days, % per day and the projected life of a full charge.
+* **In a Google Sheet (optional):** every wake with Wi-Fi POSTs its reading, plus any it queued while offline (up to 48), to an Apps Script web app on Josh's account ([`tools/sheet/battery_log.gs`](../../tools/sheet/battery_log.gs)). It's the last network step, with a 6 s budget, over verified TLS (Google's GTS roots, as for the calendar). Apps Script answers with a redirect after the script has run; the badge counts that as sent and doesn't follow it. A failure keeps the readings queued and never makes the wake red. Demo mode sends too (battery readings aren't personal). Cost: ~2–3 s on each of 4 wakes a day, about 0.3 mAh a day, ~3 days off a ~4-month charge.
+* **The Sheet's columns:** Received, Badge (its name, or its chip id), Badge ID (last 3 bytes of the chip id), Local time, Epoch (UTC), mV, Battery %, Shown %, USB, Wake, Firmware, Wi-Fi dBm, Chip °C. A **Chart <badge>** tab per badge plots % and mV over time (on-battery readings only). The script skips a reading it already has (same badge and time).
+* **Setting it up:** `tools/sheet_link.py paste`, then the five steps in the top-level README; `tools/sheet_link.py install --name <name>` on each badge over USB (`--remove` takes it off), `test` adds a test row from the Mac, `status` shows what's saved (masked). The web app URL and the secret are in `secrets.json` `sheet` and masked in the log; on the Mac they're in `sheet.env` (chmod 600, git-ignored). If they leak, run `paste --new-secret`, paste the new script, and make a new deployment.
+
 ## Setting it up
 
 1. Switch it on (or press RESET). With no Wi-Fi saved it shows the **setup screen**: a network name (`Calendar-XXX`), an 8-digit password and a QR code.
@@ -108,8 +115,9 @@ setup needed? (no Wi-Fi saved, User A at reset) → setup portal
 join Wi-Fi → fails: offline bar over the saved list; 3rd failure in a row → setup portal with a red notice
 set the clock (NTP) → remote file (C1) → fetch the tasks → save /data/tasks.json (demo mode: the sample tasks, nothing fetched or saved)
 → the weather → the Google Calendar events (a failure keeps the last good ones; demo mode: made-up ones)
-same picture as the panel? nothing : full refresh (~35 s with red)
-work out the next wake time → deep sleep
+→ the battery reading (and any queued ones) to the battery Sheet, if set up (a failure keeps them queued)
+Wi-Fi off; same picture as the panel? nothing : full refresh (~35 s with red)
+work out the next wake time → the day's battery line (and the Sheet's queue if it wasn't sent) → deep sleep
 ```
 
 The footer reads `Changed 7:00 AM`: when the list last changed, not when it last woke. On its right are the battery's number and icon (`80%`, or `USB`; see Battery). A wake where nothing changed doesn't touch the panel (D-40). A watchdog resets the board if a wake hangs for 3 minutes.
@@ -119,14 +127,16 @@ The footer reads `Changed 7:00 AM`: when the list last changed, not when it last
 | File | What |
 |---|---|
 | `/data/config.json` | Time zone, wake times, task source (`demo` now, `ticktick` after T1) |
-| `/data/secrets.json` | Saved Wi-Fi networks, the setup password, the TickTick token and the Google Calendar link(s) (`gcal`). Plain text (D-27): anyone with the badge and a cable can read them. |
+| `/data/secrets.json` | Saved Wi-Fi networks, the setup password, the TickTick token, the Google Calendar link(s) (`gcal`) and the battery Sheet's web app URL, secret and badge name (`sheet`). Plain text (D-27): anyone with the badge and a cable can read them. |
 | `/data/events.json` | The multi-day events last read from Google Calendar (C-9): this month and the next |
 | `/data/tasks.json` | The last list fetched (shown when offline) |
 | `/data/last_frame.bin`, `/data/refresh.json` | The picture on the panel and its hash |
 | `/data/wake.json` | When the list last changed (the real list and, separately, the demo list), the last day drawn, the battery % shown (D-56's 5 % step) |
+| `/data/battery.csv`, `/data/battery_day.json` | The battery history (B2): one line per finished day; today so far |
+| `/data/sheet_queue.json` | Battery readings not sent to the Sheet yet (at most 48) |
 | `/data/demo.json` | Demo mode on or off (`{"v": 1, "on": true, "at": <epoch>}`); no file means off |
 | `/data/log.txt` | The last ~16 KB of log lines (secrets masked) |
-| `/data/wakes.txt` | One line per wake: why it woke, awake time, what the panel did, battery, Wi-Fi, fetch, weather, remote file, Google Calendar events (v4) |
+| `/data/wakes.txt` | One line per wake: why it woke, awake time, what the panel did, battery, Wi-Fi, fetch, weather, remote file, Google Calendar events, the footer's %, the battery Sheet step (v5) |
 | `/data/dev.json` | Developer switches (below). Normally `{"stay_awake": false}` |
 | `/data/remote.json`, `/data/remote_state.json` | The last good remote overrides; the refresh value seen, the remote city's coordinates, the last failed install |
 | `/cal/version.json` | Which firmware version this is (`ref`, `commit`): written by `tools/deploy.py` or a remote install |
@@ -141,7 +151,7 @@ $PY tools/readlog.py          # plug in USB; press SW6 if it's asleep
 $PY tools/badge.py unlock
 ```
 
-It prints one line per wake (reason, awake time, refresh path, battery voltage and %, Wi-Fi, fetch, failures, minimum heap, how late the timer wake was), counts watchdog resets and errors, and estimates the battery life from the on-battery wakes. It then resets the badge, so the badge runs a wake and goes back to sleep.
+It prints one line per wake (reason, awake time, refresh path, battery voltage and %, Wi-Fi, fetch, failures, minimum heap, how late the timer wake was), counts watchdog resets and errors, and estimates the battery life from the on-battery wakes. Then the battery history: each charge cycle with its % per day and the projected life of a full charge. It then resets the badge, so the badge runs a wake and goes back to sleep.
 
 ## Flashing and developing
 
@@ -162,5 +172,6 @@ It prints one line per wake (reason, awake time, refresh path, battery voltage a
 | `"partial_updates": true`, `"partial_cap": 8` | R2's partial updates (off: D-40) |
 | `"remote_branch": "c1-test-remote"` | Read the remote file from another branch (tests) |
 | `"remote_off": true` | Don't read the remote file at all |
+| `"sheet_off": true` | Don't POST to the battery Sheet (readings still queue, up to 48) |
 
 With `stay_awake` off the badge is asleep most of the time, and USB serial is gone while it sleeps. `tools/badge.py wait-port --timeout 700` catches the next wake. Any `tools/badge.py` command then stops the wake (Ctrl-C), and `run` restarts it cleanly with `main.py` skipped. After a Ctrl-C the watchdog still resets the board 3 minutes later, unless `stay_awake` was on.

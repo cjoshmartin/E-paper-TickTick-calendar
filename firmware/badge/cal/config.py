@@ -124,7 +124,7 @@ def secret_values(sec):
         elif isinstance(x, list):
             for v in x:
                 walk(v, key)
-        elif isinstance(x, str) and key not in ("ssid",):
+        elif isinstance(x, str) and key not in ("ssid", "name"):  # B2: sheet.name isn't secret
             out.append(x)
 
     walk({k: v for k, v in sec.items() if k != "v"})

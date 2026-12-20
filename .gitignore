@@ -16,3 +16,6 @@ ticktick_spike.env
 
 # Google Calendar secret iCal link(s) (G1). Main checkout, chmod 600.
 gcal.env
+
+# Badge battery Sheet: Apps Script web app URL + shared secret (B2). Main checkout, chmod 600.
+sheet.env

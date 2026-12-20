@@ -121,7 +121,7 @@ def test_first_wake_guesses_the_city_and_draws_the_box(env, monkeypatch):
     texts = [op[3] for op in weather_ops(env) if op[0] == "text"]
     assert "Perth" in texts and "86°" in texts and "H 93°" in texts
     line = env.wakes()[-1].split(",")
-    assert line[0] == "4" and line[env.main.WAKES_FIELDS.index("weather")] == "located+ok"  # v4: G1
+    assert line[0] == "5" and line[env.main.WAKES_FIELDS.index("weather")] == "located+ok"  # v5: B2
 
 
 def test_weather_failure_doesnt_fail_the_wake(env, monkeypatch):
