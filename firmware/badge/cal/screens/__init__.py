@@ -21,6 +21,8 @@ Arguments:
   status       C-4 dict (contracts.STATUS_KEYS). offline_since: the epoch the
                shown list was fetched (tasks.json fetched_at) when the wake
                failed to fetch, else None. updated_at: this wake's UTC epoch.
+               Optional `on_usb` (B1, D-56): True on USB power, where the
+               footer says USB instead of the battery's % (missing = False).
   last_update  local time of the last list, (y, m, d, hh, mm[, ...]), or None
   pct          optional battery % for the charge-me text (extension of C-4)
 

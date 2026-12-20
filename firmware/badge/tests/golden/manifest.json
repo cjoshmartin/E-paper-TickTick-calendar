@@ -1,15 +1,27 @@
 {
+ "b1-battery": {
+  "call": "calendar_events",
+  "hash": "f50799f4451ea422"
+ },
+ "b1-demo-100": {
+  "call": "calendar_events",
+  "hash": "e0ea10a3a89008f2"
+ },
+ "b1-usb": {
+  "call": "calendar_events",
+  "hash": "c90473fd419eace8"
+ },
  "d1-demo": {
   "call": "calendar_demo",
-  "hash": "8897b5594dc4bb66"
+  "hash": "5915f1a538b2ba65"
  },
  "d1-demo-not-found": {
   "call": "calendar_demo",
-  "hash": "ac3a6d13f4eac5d9"
+  "hash": "030135d95bec1b3e"
  },
  "extra-busy-days": {
   "call": "calendar",
-  "hash": "8a2bf2d414718cce"
+  "hash": "d12f717754b40d70"
  },
  "extra-empty": {
   "call": "calendar",
@@ -17,59 +29,59 @@
  },
  "extra-footer-changed": {
   "call": "calendar_changed",
-  "hash": "60f7c79a2194ea31"
+  "hash": "94665637dec08d17"
  },
  "extra-long-titles": {
   "call": "calendar",
-  "hash": "cca7d94dcddff7a3"
+  "hash": "aa031ebee6cfde5e"
  },
  "extra-month-6-rows": {
   "call": "calendar",
-  "hash": "f276ca01e6629b41"
+  "hash": "83dda41cddc8965d"
  },
  "extra-overflow": {
   "call": "calendar",
-  "hash": "74a8cd2ff46008b4"
+  "hash": "d4612b574cd3daf7"
  },
  "g1-demo": {
   "call": "calendar_events",
-  "hash": "f76e0a7ee6ef5f57"
+  "hash": "fec4f72e30e1412e"
  },
  "g1-events": {
   "call": "calendar_events",
-  "hash": "c131fcac302c99f7"
+  "hash": "6e30c8482b2156e7"
  },
  "g1-events-4-rows": {
   "call": "calendar_events",
-  "hash": "f8f49a5e25d666be"
+  "hash": "a13f9380571e8387"
  },
  "g1-events-6-rows": {
   "call": "calendar_events",
-  "hash": "9c6f385acd7f457c"
+  "hash": "6eafa0da779eaaa8"
  },
  "r4-main-wrapped": {
   "call": "calendar",
-  "hash": "5cf52804084a7400"
+  "hash": "8c8a63ccc16ff4b2"
  },
  "r4-ticktick": {
   "call": "calendar",
-  "hash": "1484eea9bf6266f0"
+  "hash": "1e8f2cb06c7211ce"
  },
  "r4-wrap-all": {
   "call": "calendar",
-  "hash": "b9bcb2c37ca63c5e"
+  "hash": "9cb2243785fd7070"
  },
  "r4-wrap-some": {
   "call": "calendar",
-  "hash": "74c55b16e7b9eb1f"
+  "hash": "5719f9dcc53c1bea"
  },
  "screen-01-calendar": {
   "call": "calendar",
-  "hash": "079bb1b10ac0cfcc"
+  "hash": "75d4d52ba0b0ce11"
  },
  "screen-02-calendar-offline": {
   "call": "calendar",
-  "hash": "228db653a8343d52"
+  "hash": "e029da68d2689e3a"
  },
  "screen-03-wifi-setup": {
   "call": "wifi_setup",
@@ -89,42 +101,42 @@
  },
  "screen-07-calendar-light-month": {
   "call": "calendar",
-  "hash": "90e5f41ab8d4c714"
+  "hash": "b13bd6ca556b40a2"
  },
  "x1-icon-cloud": {
   "call": "calendar_weather",
-  "hash": "6b042c435103af41"
+  "hash": "0ef078b782c9257a"
  },
  "x1-icon-fog": {
   "call": "calendar_weather",
-  "hash": "f7e9d833409eef5b"
+  "hash": "f54b34c9a035f033"
  },
  "x1-icon-rain": {
   "call": "calendar_weather",
-  "hash": "c31c2a37a1abec36"
+  "hash": "9593ee34cadfa6b9"
  },
  "x1-weather": {
   "call": "calendar_weather",
-  "hash": "372fc6d253136331"
+  "hash": "160da3ea1cc0c08c"
  },
  "x1-weather-6-rows": {
   "call": "calendar_weather",
-  "hash": "ee42f07dd001725c"
+  "hash": "2c918481bd70065d"
  },
  "x1-weather-long-city": {
   "call": "calendar_weather",
-  "hash": "0f6e6b35211fe307"
+  "hash": "d0e6a3953400c967"
  },
  "x1-weather-not-found": {
   "call": "calendar_weather",
-  "hash": "5b40dc6e3cb8907b"
+  "hash": "2252b39ed8cb7c2a"
  },
  "x1-weather-stale": {
   "call": "calendar_weather",
-  "hash": "43a2705603465902"
+  "hash": "c9bd29eb937be691"
  },
  "x1-weather-yesterday": {
   "call": "calendar_weather",
-  "hash": "b2496795f9654e95"
+  "hash": "e04724f6516091a6"
  }
 }

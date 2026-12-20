@@ -268,7 +268,7 @@ def test_shown_pct_hysteresis():
 
     assert shown_pct(80, None) == 80
     assert shown_pct(79, 80) == 80
-    assert shown_pct(77, 80) == 77
+    assert shown_pct(77, 80) == 75  # D-56: 5 % steps (test_b1_battery.py)
     assert shown_pct(None, 80) is None
 
 

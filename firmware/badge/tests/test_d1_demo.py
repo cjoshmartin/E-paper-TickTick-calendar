@@ -156,9 +156,10 @@ def test_footer_demo_tag():
 
 def test_footer_demo_tag_cuts_a_long_footer():
     ops = _screen(True, footer="updated")  # D-37's long form doesn't fit next to the tag
-    (f,) = [o for o in ops if o[0] == "text" and o[3].startswith("Updated")]
+    (f,) = [o for o in ops if o[0] == "text" and o[1:3] == (todo.L.X0, todo.FOOT_Y - 2)]
     (b,) = [o for o in ops if o[0] == "box" and "demo" in o]
     assert f[1] + F.text_width(f[3], f[4]) <= b[1] - 8
+    assert not f[3].startswith("Updated")  # B1 (D-56): the short form, then cut
 
 
 def test_hidden_city_in_the_box():
